@@ -25,6 +25,7 @@ The system is designed to:
 - Run completely in Docker using supervisor to manage both processes
 - Persist data across container restarts via Docker volumes
 - Provide a simple, easy-to-use web interface
+- Support both Docker and standalone modes
 
 ### Expected MQTT Message Format
 
@@ -44,98 +45,129 @@ Payload: {"ts":1769964686,"dev":"A003","msg":0,"ver":"1.0.0"}
 
 ## Installation
 
-### Docker Compose (Recommended)
+### Prerequisites
 
-1. Clone or download the project files
-2. Edit `config.py` with your MQTT broker settings
-3. Run:
-   ```bash
-   docker-compose up -d --build
-   ```
-
-### Standalone (No Docker)
-
-1. Install Python 3.11+
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Edit `config.py` with your MQTT broker settings
+- **Docker Mode**: Docker
+- **Standalone Mode**: Python 3.11+
 
 ---
 
 ## Configuration
 
-All configuration is in `config.py`. Edit this file to customize the system.
+The system supports two configuration methods:
 
-### MQTT Settings
+| Mode | Method |
+|------|--------|
+| Docker | Environment variables or `.env` file |
+| Standalone | Edit `config.py` directly |
 
-```python
-MQTT_URL = "broker.example.com"      # Your MQTT broker hostname
-MQTT_PORT = 1883                      # Broker port (default: 1883)
-USERNAME = "user"                     # Broker username (optional)
-PASSWORD = "pass"                     # Broker password (optional)
+### Docker Mode Configuration
+
+Create a `.env` file in the project directory:
+
+```bash
+# MQTT Broker Settings
+MQTT_URL=your-broker.example.com
+MQTT_PORT=1883
+MQTT_USERNAME=your-username
+MQTT_PASSWORD=your-password
+
+# Topic Patterns (using MQTT wildcards)
+DATA_TOPIC=iot/+/+/temp/+/data
+INFO_TOPIC=iot/+/+/temp/+/info
+
+# Logging Level: INFO, VERBOSE, DEBUG
+LOG_LEVEL=INFO
+
+# MQTT Keep-alive interval (seconds)
+MQTT_KEEPALIVE=60
 ```
 
-### Topic Configuration
+### Standalone Mode Configuration
+
+Edit `config.py` directly with your broker settings:
 
 ```python
-DATA_TOPIC = "iot/+/+/temp/+/data"    # Topics for temperature/humidity data
-INFO_TOPIC = "iot/+/+/temp/+/info"    # Topics for device info/reset events
+MQTT_URL = "your-broker.example.com"
+MQTT_PORT = 1883
+USERNAME = "your-username"
+PASSWORD = "your-password"
+
+DATA_TOPIC = "iot/+/+/temp/+/data"
+INFO_TOPIC = "iot/+/+/temp/+/info"
+
+LOG_LEVEL = "INFO"
+
+DATABASE_PATH = "/home/kris/projects/mqttViewer/data/mqtt_data.db"
+
+MQTT_KEEPALIVE = 60
 ```
 
-You can use MQTT wildcards:
+### Configuration Reference
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| MQTT_URL | broker.example.com | MQTT broker hostname |
+| MQTT_PORT | 1883 | MQTT broker port |
+| MQTT_USERNAME | (empty) | Broker username (optional) |
+| MQTT_PASSWORD | (empty) | Broker password (optional) |
+| DATA_TOPIC | iot/+/+/temp/+/data | Topic pattern for sensor data |
+| INFO_TOPIC | iot/+/+/temp/+/info | Topic pattern for device info |
+| LOG_LEVEL | INFO | Logging level (INFO, VERBOSE, DEBUG) |
+| MQTT_KEEPALIVE | 60 | Keep-alive interval in seconds |
+
+### Using MQTT Wildcards
+
 - `+` matches any single topic level
 - `#` matches any remaining levels
 
-### Logging
-
-```python
-LOG_LEVEL = "INFO"  # Options: INFO, VERBOSE, DEBUG
-```
-
-- **INFO**: Basic operational messages (connections, subscriptions, info topics)
-- **VERBOSE**: Detailed operational information
-- **DEBUG**: All messages including raw payload data
-
-### Database
-
-```python
-DATABASE_PATH = "/data/mqtt_data.db"  # Path inside Docker container
-```
+Example: `iot/work/office/temp/+/data` matches `iot/work/office/temp/A002/data` and `iot/work/office/temp/A003/data`
 
 ---
 
 ## Running the System
 
-### Docker
+### Docker Mode (Recommended)
 
 ```bash
-# Build and start
-docker-compose up -d --build
+# Create volume for database persistence
+docker volume create mqtt_data
 
-# View logs
-docker-compose logs -f
+# Build the image
+docker build -t mqtt-viewer .
 
-# Stop
-docker-compose down
+# Run the container
+docker run -d \
+  --name mqtt-viewer \
+  -p 5000:5000 \
+  -v mqtt_data:/data \
+  --env-file .env \
+  mqtt-viewer
 
-# Stop and remove data volume
-docker-compose down -v
+# View logs to verify it's running
+docker logs -f mqtt-viewer
+
+# Stop the container
+docker stop mqtt-viewer
+
+# Stop and remove data volume (WARNING: deletes all data)
+docker stop mqtt-viewer && docker rm mqtt-viewer && docker volume rm mqtt_data
 ```
 
-### Standalone
+### Standalone Mode
 
 Open two terminal windows:
 
 **Terminal 1 - MQTT Subscriber:**
 ```bash
-python mqtt_subscriber.py
+cd /home/kris/projects/mqttViewer
+python3 mqtt_subscriber.py
 ```
 
 **Terminal 2 - Web Server:**
 ```bash
-python app.py
+cd /home/kris/projects/mqttViewer
+python3 app.py
 ```
 
 ### Health Check
@@ -156,28 +188,32 @@ Expected response: `{"status":"healthy"}`
 The main dashboard displays interactive charts of temperature and humidity data.
 
 **Controls:**
-- **Sensors**: Checkboxes to select which sensors to display
+- **Sensors**: Checkboxes to select which sensors to display (all selected by default)
 - **Metrics**: Toggle temperature and/or humidity display
 - **Time Range**: Select from Day, Week, Month, Year
 - **Refresh**: Load new data with current settings
 
 **Features:**
+- Chart loads automatically on page visit with all sensors
 - Dual Y-axis: Temperature on left, Humidity on right
 - Auto-scaling axes
 - Color-coded lines per sensor
 - Hover tooltips with detailed values
+- Humidity lines are dashed for easy distinction
 
 ### Raw Data (`/data`)
 
 View all stored data in tabular format.
 
 **Filters:**
+- **Data Type**: Toggle between Sensor Data and Device Info
 - **Sensor**: Filter by specific device ID
-- **Time Range**: Show data from last 24 hours, 7 days, 30 days, or 365 days
+- **Time Range**: Select from 1 hour, 6 hours, 12 hours, 24 hours, 7 days
+- Click "Apply" to load data with selected filters
 
 **Data Tables:**
-- **Sensor Data**: Shows timestamp, device, message count, temperature, humidity, topic, received time
-- **Device Info**: Shows timestamp, device, message count, firmware version, topic, received time
+- **Sensor Data**: Shows timestamp, device, message count, temperature, humidity, received time
+- **Device Info**: Shows timestamp, device, message count, firmware version, received time
 
 **Pagination:** Navigate through large datasets (100 records per page)
 
@@ -202,27 +238,23 @@ System health and statistics dashboard.
 
 Use the `cull_data.py` utility to delete old records.
 
-**Dry Run (preview):**
+**Docker Mode:**
 ```bash
-# Preview what would be deleted
-python cull_data.py --days 30 --dry-run
-python cull_data.py --months 6 --dry-run
+docker exec mqtt-viewer python cull_data.py --days 30 --dry-run
+docker exec mqtt-viewer python cull_data.py --days 30
 ```
 
-**Actually Delete:**
+**Standalone Mode:**
 ```bash
-# Delete data older than 30 days
-python cull_data.py --days 30
-
-# Delete data older than 6 months
-python cull_data.py --months 6
+python3 cull_data.py --days 30 --dry-run
+python3 cull_data.py --days 30
 ```
 
 ### Data Volume Estimates
 
 With 5 sensors transmitting every 5 minutes:
 - ~525,600 records per year
-- Database size: ~50-100 MB per year
+- Database size: ~25-40 MB per year
 
 ---
 
@@ -230,8 +262,23 @@ With 5 sensors transmitting every 5 minutes:
 
 ### Location
 
-**Docker:** `/data/mqtt_data.db` (in named volume)
-**Standalone:** `./mqtt_data.db`
+| Mode | Location |
+|------|----------|
+| Docker | `/data/mqtt_data.db` (in named volume) |
+| Standalone | `/home/kris/projects/mqttViewer/data/mqtt_data.db` |
+
+### Accessing the Database
+
+**Docker Mode:**
+```bash
+docker exec mqtt-viewer cat /data/mqtt_data.db > mqtt_data.db
+docker exec mqtt-viewer sqlite3 /data/mqtt_data.db
+```
+
+**Standalone Mode:**
+```bash
+sqlite3 /home/kris/projects/mqttViewer/data/mqtt_data.db
+```
 
 ### Schema
 
@@ -244,7 +291,6 @@ CREATE TABLE sensor_data (
     msg_count INTEGER,    -- Message count from device
     temp REAL,            -- Temperature (°F)
     humidity REAL,        -- Humidity (%)
-    topic TEXT,           -- Full MQTT topic
     received_ts INTEGER   -- When system received message
 );
 ```
@@ -257,17 +303,11 @@ CREATE TABLE device_info (
     dev TEXT,             -- Device ID
     msg_count INTEGER,    -- Message count from device
     firmware_version TEXT,-- Firmware version
-    topic TEXT,           -- Full MQTT topic
     received_ts INTEGER   -- When system received message
 );
 ```
 
 ### Manual Queries
-
-Open the database:
-```bash
-sqlite3 /data/mqtt_data.db
-```
 
 **Useful queries:**
 
@@ -302,14 +342,39 @@ VACUUM;
 
 ## Troubleshooting
 
+### Viewing Logs
+
+**Docker Mode:**
+
+Container logs (supervisor output):
+```bash
+docker logs -f mqtt-viewer
+```
+
+Detailed process logs (MQTT subscriber):
+```bash
+# Subscriber 
+docker exec mqtt-viewer cat /var/log/supervisor/mqtt-subscriber.out.log
+docker exec mqtt-viewer cat /var/log/supervisor/mqtt-subscriber.err.log
+
+# Flask
+docker exec mqtt-viewer cat /var/log/supervisor/flask.out.log
+docker exec mqtt-viewer cat /var/log/supervisor/flask.err.log
+```
+
+
+**Standalone Mode:**
+
+Logs appear in the terminal windows where you started the processes.
+
+---
+
 ### MQTT Subscriber Not Connecting
 
-1. Verify `config.py` has correct MQTT_URL and MQTT_PORT
-2. Check broker is accessible from Docker host
-3. View subscriber logs:
-   ```bash
-   docker-compose logs mqtt-monitor
-   ```
+1. Docker: Verify `.env` file has correct settings
+2. Standalone: Verify `config.py` has correct settings
+3. Check broker is accessible from Docker/host
+4. View subscriber logs (see above)
 
 ### No Data Appearing
 
@@ -320,39 +385,22 @@ VACUUM;
 
 ### Web Interface Not Loading
 
-1. Verify port 5000 is not in use:
-   ```bash
-   docker-compose ps
-   ```
-2. Check Flask logs:
-   ```bash
-   docker-compose logs
-   ```
-
-### Database Issues
-
-1. Check database file exists:
-   ```bash
-   ls -la /data/mqtt_data.db
-   ```
-2. Verify permissions:
-   ```bash
-   chmod 666 /data/mqtt_data.db
-   ```
-3. Manually inspect:
-   ```bash
-   sqlite3 /data/mqtt_data.db ".tables"
-   ```
+1. Verify port 5000 is not in use
+2. Check logs for errors
 
 ### Reset Everything
 
-To start fresh:
+**Docker Mode:**
 ```bash
-# Stop container and remove volume
-docker-compose down -v
+docker stop mqtt-viewer && docker rm mqtt-viewer && docker volume rm mqtt_data
+docker build -t mqtt-viewer .
+docker run -d --name mqtt-viewer -p 5000:5000 -v mqtt_data:/data --env-file .env mqtt-viewer
+```
 
-# Rebuild and start
-docker-compose up -d --build
+**Standalone Mode:**
+```bash
+rm -f /home/kris/projects/mqttViewer/data/mqtt_data.db
+# Restart both terminals
 ```
 
 ---
@@ -360,7 +408,6 @@ docker-compose up -d --build
 ## Support
 
 For issues or questions:
-1. Check Docker logs for error messages
-2. Verify configuration in `config.py`
+1. Check logs for error messages
+2. Verify configuration for your mode (Docker or standalone)
 3. Test MQTT connection independently
-4. Check database manually with sqlite3

@@ -1,19 +1,15 @@
 import os
 
-# MQTT Configuration - EDIT THESE VALUES
-MQTT_URL = "mqtt_broker_url.com"
-MQTT_PORT = 1883
-USERNAME = "client"
-PASSWORD = "password"
+MQTT_URL = os.environ.get("MQTT_URL", "broker.example.com")
+MQTT_PORT = int(os.environ.get("MQTT_PORT", "1883"))
+USERNAME = os.environ.get("USERNAME", "")
+PASSWORD = os.environ.get("PASSWORD", "")
 
-# Topic subscription patterns (can use + and # wildcards)
-DATA_TOPIC = "iot/+/+/temp/+/data"
-INFO_TOPIC = "iot/+/+/temp/+/info"
+DATA_TOPIC = os.environ.get("DATA_TOPIC", "iot/+/+/temp/+/data")
+INFO_TOPIC = os.environ.get("INFO_TOPIC", "iot/+/+/temp/+/info")
 
-# Logging level: INFO, VERBOSE, DEBUG
-LOG_LEVEL = "INFO"
+LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
 
-DATABASE_PATH = "/data/mqtt_data.db"
+DATABASE_PATH = os.environ.get("DATABASE_PATH", "/data/mqtt_data.db")
 
-# Keep alive interval (seconds)
-MQTT_KEEPALIVE = 60
+MQTT_KEEPALIVE = int(os.environ.get("MQTT_KEEPALIVE", "60"))

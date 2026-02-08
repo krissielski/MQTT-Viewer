@@ -25,7 +25,6 @@ def init_db():
             msg_count INTEGER NOT NULL,
             temp REAL,
             humidity REAL,
-            topic TEXT NOT NULL,
             received_ts INTEGER NOT NULL
         )
     ''')
@@ -37,39 +36,37 @@ def init_db():
             dev TEXT NOT NULL,
             msg_count INTEGER NOT NULL,
             firmware_version TEXT,
-            topic TEXT NOT NULL,
             received_ts INTEGER NOT NULL
         )
     ''')
 
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_sensor_data_ts ON sensor_data(ts)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_sensor_data_dev ON sensor_data(dev)')
-    cursor.execute('CREATE INDEX IF NOT EXISTS idx_sensor_data_topic ON sensor_data(topic)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_device_info_ts ON device_info(ts)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_device_info_dev ON device_info(dev)')
 
     conn.commit()
     conn.close()
 
-def insert_sensor_data(ts, dev, msg_count, temp, humidity, topic, received_ts):
+def insert_sensor_data(ts, dev, msg_count, temp, humidity, received_ts):
     """Insert a sensor data record."""
     conn = sqlite3.connect(DATABASE_PATH)
     cursor = conn.cursor()
     cursor.execute('''
-        INSERT INTO sensor_data (ts, dev, msg_count, temp, humidity, topic, received_ts)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-    ''', (ts, dev, msg_count, temp, humidity, topic, received_ts))
+        INSERT INTO sensor_data (ts, dev, msg_count, temp, humidity, received_ts)
+        VALUES (?, ?, ?, ?, ?, ?)
+    ''', (ts, dev, msg_count, temp, humidity, received_ts))
     conn.commit()
     conn.close()
 
-def insert_device_info(ts, dev, msg_count, firmware_version, topic, received_ts):
+def insert_device_info(ts, dev, msg_count, firmware_version, received_ts):
     """Insert a device info record."""
     conn = sqlite3.connect(DATABASE_PATH)
     cursor = conn.cursor()
     cursor.execute('''
-        INSERT INTO device_info (ts, dev, msg_count, firmware_version, topic, received_ts)
-        VALUES (?, ?, ?, ?, ?, ?)
-    ''', (ts, dev, msg_count, firmware_version, topic, received_ts))
+        INSERT INTO device_info (ts, dev, msg_count, firmware_version, received_ts)
+        VALUES (?, ?, ?, ?, ?)
+    ''', (ts, dev, msg_count, firmware_version, received_ts))
     conn.commit()
     conn.close()
 
@@ -105,7 +102,7 @@ def get_data_since(hours):
     conn = sqlite3.connect(DATABASE_PATH)
     cursor = conn.cursor()
     cursor.execute('''
-        SELECT ts, dev, msg_count, temp, humidity, topic, received_ts
+        SELECT ts, dev, msg_count, temp, humidity, received_ts
         FROM sensor_data
         WHERE ts >= ?
         ORDER BY ts ASC
@@ -119,7 +116,7 @@ def get_data_for_device_since(dev, hours):
     conn = sqlite3.connect(DATABASE_PATH)
     cursor = conn.cursor()
     cursor.execute('''
-        SELECT ts, dev, msg_count, temp, humidity, topic, received_ts
+        SELECT ts, dev, msg_count, temp, humidity, received_ts
         FROM sensor_data
         WHERE dev = ? AND ts >= ?
         ORDER BY ts ASC
@@ -133,7 +130,7 @@ def get_info_since(hours):
     conn = sqlite3.connect(DATABASE_PATH)
     cursor = conn.cursor()
     cursor.execute('''
-        SELECT ts, dev, msg_count, firmware_version, topic, received_ts
+        SELECT ts, dev, msg_count, firmware_version, received_ts
         FROM device_info
         WHERE ts >= ?
         ORDER BY ts DESC
@@ -156,7 +153,7 @@ def get_data_paginated(page=1, per_page=100, dev=None, hours=None):
         where += " AND ts >= ?"
         params.append(datetime.now().timestamp() - hours * 3600)
     cursor.execute(f'''
-        SELECT ts, dev, msg_count, temp, humidity, topic, received_ts
+        SELECT ts, dev, msg_count, temp, humidity, received_ts
         FROM sensor_data
         WHERE {where}
         ORDER BY ts DESC
@@ -180,7 +177,7 @@ def get_info_paginated(page=1, per_page=100, dev=None, hours=None):
         where += " AND ts >= ?"
         params.append(datetime.now().timestamp() - hours * 3600)
     cursor.execute(f'''
-        SELECT ts, dev, msg_count, firmware_version, topic, received_ts
+        SELECT ts, dev, msg_count, firmware_version, received_ts
         FROM device_info
         WHERE {where}
         ORDER BY ts DESC
@@ -229,9 +226,9 @@ def get_last_message():
     conn = sqlite3.connect(DATABASE_PATH)
     cursor = conn.cursor()
     cursor.execute('''
-        SELECT ts, dev, topic FROM sensor_data
+        SELECT ts, dev FROM sensor_data
         UNION ALL
-        SELECT ts, dev, topic FROM device_info
+        SELECT ts, dev FROM device_info
         ORDER BY ts DESC LIMIT 1
     ''')
     row = cursor.fetchone()

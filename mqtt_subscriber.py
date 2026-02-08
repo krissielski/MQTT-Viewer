@@ -51,16 +51,18 @@ running = True
 client = None
 
 def signal_handler(signum, frame):
-    global running
-    logger.info(f"Received signal {signum}, shutting down...")
+    global running, client
+    if not running:
+        return
     running = False
-    global client
+    logger.info(f"Received signal {signum}, shutting down...")
     if client is not None:
         try:
             client.disconnect()
             client.loop_stop()
         except Exception:
             pass
+    time.sleep(0.5)
 
 MQTT_REASON_CODES = {
     0: "Connection successful",
@@ -117,12 +119,12 @@ def on_message(client, userdata, msg):
 
         if 'info' in topic:
             firmware_version = payload.get('ver')
-            db.insert_device_info(ts, dev, msg_count, firmware_version, topic, received_ts)
+            db.insert_device_info(ts, dev, msg_count, firmware_version, received_ts)
             logger.info(f"Device info: {dev} firmware={firmware_version} msg={msg_count}")
         else:
             temp = payload.get('temp')
             humidity = payload.get('RH')
-            db.insert_sensor_data(ts, dev, msg_count, temp, humidity, topic, received_ts)
+            db.insert_sensor_data(ts, dev, msg_count, temp, humidity, received_ts)
             if LOG_LEVEL == 'VERBOSE':
                 logger.info(f"Data: {dev} temp={temp}F RH={humidity}% msg={msg_count}")
             elif LOG_LEVEL == 'DEBUG':
@@ -134,6 +136,7 @@ def on_message(client, userdata, msg):
         logger.error(f"Error processing message: {e}")
 
 def main():
+    global client
     logger.info("Starting MQTT Subscriber...")
     logger.info(f"Log level: {config.LOG_LEVEL}")
     logger.info(f"Database: {config.DATABASE_PATH}")
@@ -160,10 +163,16 @@ def main():
 
     try:
         client.connect(MQTT_URL, MQTT_PORT, MQTT_KEEPALIVE)
-        client.loop_forever()
+        client.loop_start()
+
+        while running:
+            time.sleep(0.5)
+
     except Exception as e:
         logger.error(f"Failed to connect to MQTT broker: {e}")
         sys.exit(1)
+
+    logger.info("MQTT Subscriber shut down complete.")
 
 if __name__ == "__main__":
     main()

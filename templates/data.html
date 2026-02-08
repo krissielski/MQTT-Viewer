@@ -64,7 +64,6 @@
                     {% else %}
                     <th>Firmware Version</th>
                     {% endif %}
-                    <th>Topic</th>
                     <th>Received</th>
                 </tr>
             </thead>
@@ -80,7 +79,6 @@
                     {% else %}
                     <td>{{ row.firmware_version }}</td>
                     {% endif %}
-                    <td><small>{{ row.topic }}</small></td>
                     <td><small>{{ row.received_ts }}</small></td>
                 </tr>
                 {% endfor %}

@@ -11,8 +11,12 @@ services:
     environment:
       - MQTT_URL=${MQTT_URL:-broker.example.com}
       - MQTT_PORT=${MQTT_PORT:-1883}
-      - USERNAME=${USERNAME:-user}
-      - PASSWORD=${PASSWORD:-pass}
+      - USERNAME=${MQTT_USERNAME:-}
+      - PASSWORD=${MQTT_PASSWORD:-}
+      - DATA_TOPIC=${DATA_TOPIC:-iot/+/+/temp/+/data}
+      - INFO_TOPIC=${INFO_TOPIC:-iot/+/+/temp/+/info}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - MQTT_KEEPALIVE=${MQTT_KEEPALIVE:-60}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
       interval: 30s

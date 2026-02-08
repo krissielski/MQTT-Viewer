@@ -87,8 +87,7 @@ def data_viewer():
                 'msg_count': row[2],
                 'temp': row[3],
                 'humidity': row[4],
-                'topic': row[5],
-                'received_ts': format_timestamp(row[6])
+                'received_ts': format_timestamp(row[5])
             })
     else:
         records_raw = db.get_info_paginated(page, per_page, dev, hours)
@@ -101,8 +100,7 @@ def data_viewer():
                 'dev': row[1],
                 'msg_count': row[2],
                 'firmware_version': row[3],
-                'topic': row[4],
-                'received_ts': format_timestamp(row[5])
+                'received_ts': format_timestamp(row[4])
             })
 
     return render_template('data.html',
@@ -166,7 +164,7 @@ def api_data():
 
     data_dict = {}
     for row in all_data:
-        ts, dev, msg_count, temp, humidity, topic, received_ts = row
+        ts, dev, msg_count, temp, humidity, received_ts = row
         if dev not in data_dict:
             data_dict[dev] = {'timestamps': [], 'temps': [], 'humidity': []}
         data_dict[dev]['timestamps'].append(datetime.fromtimestamp(ts).isoformat())
