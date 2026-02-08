@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  mqtt-monitor:
+    build: .
+    container_name: mqtt-monitor
+    ports:
+      - "5000:5000"
+    volumes:
+      - mqtt_data:/data
+    environment:
+      - MQTT_URL=${MQTT_URL:-broker.example.com}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - USERNAME=${USERNAME:-user}
+      - PASSWORD=${PASSWORD:-pass}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  mqtt_data:
+    driver: local

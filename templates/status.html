@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}MQTT Monitor - Status{% endblock %}
+
+{% block content %}
+<h1>System Status</h1>
+
+<div class="card">
+    <h2>Overview</h2>
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-value">{{ uptime }}</div>
+            <div class="stat-label">Uptime</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ total_data }}</div>
+            <div class="stat-label">Data Samples</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ total_info }}</div>
+            <div class="stat-label">Info Messages</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ devices|length }}</div>
+            <div class="stat-label">Active Sensors</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ db_size }}</div>
+            <div class="stat-label">Database Size</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Last Message</h2>
+    <p><strong>Time:</strong> {{ last_msg_time }}</p>
+    <p><strong>Device:</strong> {{ last_msg_dev }}</p>
+</div>
+
+<div class="card">
+    <h2>Messages per Device</h2>
+    {% if msg_per_device %}
+    <table>
+        <thead>
+            <tr>
+                <th>Device ID</th>
+                <th>Message Count</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for dev, count in msg_per_device %}
+            <tr>
+                <td>{{ dev }}</td>
+                <td>{{ count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No devices found.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Active Sensors</h2>
+    {% if devices %}
+    <div class="flex">
+        {% for device in devices %}
+        <span style="background: #3498db; color: #fff; padding: 0.25rem 0.75rem; border-radius: 20px; margin: 0.25rem;">{{ device }}</span>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">No sensors have reported data yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

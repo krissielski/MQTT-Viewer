@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}MQTT Monitor - Raw Data{% endblock %}
+
+{% block content %}
+<h1>Raw Data Viewer</h1>
+
+<div class="card">
+    <h2>Filters</h2>
+    <form method="get" class="flex" style="flex-wrap: wrap; gap: 1rem;">
+        <div class="form-group">
+            <label>Data Type:</label>
+            <div class="flex">
+                <label class="checkbox-label">
+                    <input type="radio" name="data_type" value="data" {{ 'checked' if data_type == 'data' else '' }}>
+                    Sensor Data
+                </label>
+                <label class="checkbox-label">
+                    <input type="radio" name="data_type" value="info" {{ 'checked' if data_type == 'info' else '' }}>
+                    Device Info
+                </label>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Sensor:</label>
+            <select name="device">
+                <option value="">All Sensors</option>
+                {% for device in devices %}
+                <option value="{{ device }}" {{ 'selected' if current_device == device else '' }}>{{ device }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Time Range:</label>
+            <select name="hours">
+                <option value="1" {{ 'selected' if current_hours == 1 else '' }}>Last 1 hour</option>
+                <option value="6" {{ 'selected' if current_hours == 6 else '' }}>Last 6 hours</option>
+                <option value="12" {{ 'selected' if current_hours == 12 else '' }}>Last 12 hours</option>
+                <option value="24" {{ 'selected' if current_hours == 24 else '' }}>Last 24 hours</option>
+                <option value="168" {{ 'selected' if current_hours == 168 else '' }}>Last 7 days</option>
+            </select>
+        </div>
+        <div class="form-group" style="display: flex; align-items: flex-end;">
+            <button type="submit" class="btn">Apply</button>
+        </div>
+        <input type="hidden" name="show_results" value="1">
+    </form>
+</div>
+
+{% if show_results %}
+<div class="section">
+    <h3 class="section-title">{{ 'Sensor Data' if data_type == 'data' else 'Device Info' }} ({{ total_data }} records)</h3>
+    <div class="card" style="overflow-x: auto;">
+        {% if records %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Device</th>
+                    <th>Msg #</th>
+                    {% if data_type == 'data' %}
+                    <th>Temp (°F)</th>
+                    <th>Humidity (%)</th>
+                    {% else %}
+                    <th>Firmware Version</th>
+                    {% endif %}
+                    <th>Topic</th>
+                    <th>Received</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in records %}
+                <tr>
+                    <td>{{ row.ts }}</td>
+                    <td>{{ row.dev }}</td>
+                    <td>{{ row.msg_count }}</td>
+                    {% if data_type == 'data' %}
+                    <td>{{ row.temp }}</td>
+                    <td>{{ row.humidity }}</td>
+                    {% else %}
+                    <td>{{ row.firmware_version }}</td>
+                    {% endif %}
+                    <td><small>{{ row.topic }}</small></td>
+                    <td><small>{{ row.received_ts }}</small></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="pagination">
+            {% if page > 1 %}
+            <a href="?page={{ page - 1 }}&device={{ current_device }}&hours={{ current_hours }}&data_type={{ data_type }}&show_results=1">Previous</a>
+            {% endif %}
+            <span>Page {{ page }}</span>
+            {% if records|length == per_page %}
+            <a href="?page={{ page + 1 }}&device={{ current_device }}&hours={{ current_hours }}&data_type={{ data_type }}&show_results=1">Next</a>
+            {% endif %}
+        </div>
+        {% else %}
+        <p class="empty">No {{ 'sensor data' if data_type == 'data' else 'device info' }} found for the selected filters.</p>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <p class="empty">Select filters and click "Apply" to view data.</p>
+</div>
+{% endif %}
+{% endblock %}

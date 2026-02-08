@@ -1,0 +1,26 @@
+# Byte-compiled files
+__pycache__/
+
+# Logs
+*.log
+
+# SQLite database files
+*.db
+
+# Environment variables
+.env
+
+# Docker
+*.dockerfile
+
+# IDE files
+.vscode/
+
+#debugging
+errors.txt
+
+#Secrets/config file
+config.py 
+
+
+
